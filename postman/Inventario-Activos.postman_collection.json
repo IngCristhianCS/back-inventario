@@ -1,0 +1,166 @@
+{
+  "info": {
+    "name": "Inventario de Activos Tecnologicos",
+    "description": "Coleccion para el modulo de inventario. Ejecute primero 'Auth - Login' para almacenar el token automaticamente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "assetId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login (admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json && json.token) {",
+              "  pm.collectionVariables.set('token', json.token);",
+              "  console.log('Token almacenado');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login (user)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user\",\n  \"password\": \"user123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Categorias - Listar",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+      }
+    },
+    {
+      "name": "Categorias - Crear (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] },
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Impresora\",\n  \"prefixCode\": \"IMP\"\n}" }
+      }
+    },
+    {
+      "name": "Activos - Crear (ADMIN)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json && json.id) { pm.collectionVariables.set('assetId', json.id); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/assets", "host": ["{{baseUrl}}"], "path": ["api", "assets"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"serialNumber\": \"SN-0001\",\n  \"brandModel\": \"Dell Latitude 5540\",\n  \"acquisitionCost\": 18500.00,\n  \"categoryId\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "Activos - Buscar (filtros + paginacion)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets?status=DISPONIBLE&page=0&size=10&sort=createdAt,desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "assets"],
+          "query": [
+            { "key": "status", "value": "DISPONIBLE" },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" },
+            { "key": "sort", "value": "createdAt,desc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Activos - Detalle por id",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/api/assets/{{assetId}}", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{assetId}}"] }
+      }
+    },
+    {
+      "name": "Activos - Actualizar (ADMIN)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/assets/{{assetId}}", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{assetId}}"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"serialNumber\": \"SN-0001\",\n  \"brandModel\": \"Dell Latitude 5540 (rev)\",\n  \"acquisitionCost\": 17999.99,\n  \"categoryId\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "Activos - Cambiar estado (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/assets/{{assetId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{assetId}}", "status"] },
+        "body": { "mode": "raw", "raw": "{\n  \"newStatus\": \"ASIGNADO\"\n}" }
+      }
+    },
+    {
+      "name": "Activos - Reporte ZIP (Base64)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/report?status=DISPONIBLE",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "assets", "report"],
+          "query": [{ "key": "status", "value": "DISPONIBLE" }]
+        }
+      }
+    }
+  ]
+}

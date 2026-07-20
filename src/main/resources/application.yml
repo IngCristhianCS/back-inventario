@@ -1,0 +1,84 @@
+spring:
+  application:
+    name: inventory
+  profiles:
+    active: dev
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        format_sql: true
+
+# Configuracion de seguridad JWT (personalizada)
+security:
+  jwt:
+    # Clave Base64 de 256 bits. En produccion debe inyectarse por variable de entorno.
+    secret-key: ${JWT_SECRET:c29mdHRlay1pbnZlbnRvcnktc3VwZXItc2VjcmV0LWtleS0yMDI2LWNoYW5nZS1tZQ==}
+    expiration-ms: 3600000        # 1 hora
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+inventory:
+  validation:
+    patterns:
+      serialNumber: '^[A-Za-z0-9\-]{2,60}$'
+      brandModel: '^[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ .,_\-]{2,120}$'
+    messages:
+      serialNumber: 'El número de serie solo puede contener letras, números y guiones'
+      brandModel: 'La marca/modelo contiene caracteres no permitidos'
+
+---
+# ==========================================================
+# PERFIL DEV: arranca sin instalar nada (H2 en memoria)
+# ==========================================================
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:inventorydb;DB_CLOSE_DELAY=-1;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+  sql:
+    init:
+      mode: never
+
+---
+# ==========================================================
+# PERFIL PROD: base de datos requerida por el examen
+# ==========================================================
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/inventory_db}
+    driver-class-name: org.mariadb.jdbc.Driver
+    username: ${DB_USER:inventory}
+    password: ${DB_PASSWORD:inventory}
+  jpa:
+    database-platform: org.hibernate.dialect.MariaDBDialect
+    hibernate:
+      ddl-auto: validate
